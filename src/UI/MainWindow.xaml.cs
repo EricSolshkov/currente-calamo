@@ -247,6 +247,8 @@ public partial class MainWindow : Window
         Heading.Text = connection ? "连接设备" : rules ? "切换规则" : "共享剪贴板";
         Subtitle.Text = connection
             ? _connected ? "共享已开启。可最小化窗口，双击通知区图标重新打开。"
+                : _checkingFirewall ? "开启接收前，检查所选网络的 Windows 防火墙规则。"
+                : Role == Device.Receiver ? "在这台电脑上开启接收，再到键盘端输入地址和配对码。"
                 : "两台电脑各运行一份，先在另一台电脑上开启接收。"
             : rules
                 ? Role == Device.Receiver ? _connected ? "以下是键盘端正在使用的规则，接收端仅可调整本机提示。"
@@ -262,7 +264,7 @@ public partial class MainWindow : Window
         RefreshPage();
         bool source = Role == Device.Source;
         LivePanel.Visibility = _connected ? Visibility.Visible : Visibility.Collapsed;
-        Setup.Visibility = _connected ? Visibility.Collapsed : Visibility.Visible;
+        Setup.Visibility = _connected || FirewallPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         SourceFields.Visibility = source ? Visibility.Visible : Visibility.Collapsed;
         ReceiverFields.Visibility = source ? Visibility.Collapsed : Visibility.Visible;
         Roles.IsEnabled = Refresh.IsEnabled = ListenAddress.IsEnabled = ResetCode.IsEnabled =
@@ -271,17 +273,20 @@ public partial class MainWindow : Window
         RuleFields.Visibility = source || _connected ? Visibility.Visible : Visibility.Collapsed;
         ClipMode.IsEnabled = !Running && SyncClipboard.IsChecked == true;
         RenderLocalCode();
-        Start.Content = Running ? "停止共享" : source ? "连接接收端" : "开启接收";
-        Start.Background = Running ? Brush("#B13A43") : (Brush)FindResource("Blue");
+        Start.Content = _checkingFirewall ? "取消接收" : Running ? "停止共享" : source ? "连接接收端" : "开启接收";
+        Start.IsDefault = !_checkingFirewall;
+        bool busy = Running || _checkingFirewall;
+        Start.Background = busy ? Brush("#B13A43") : (Brush)FindResource("Blue");
         BadgeText.Text = Running && _lifetime.Paused ? "已暂停" :
-            _connected ? "已连接" : Running ? "等待连接" : "未连接";
-        Lamp.Fill = Brush(_connected ? "#12916E" : Running ? "#CE780D" : "#8296AC");
-        Badge.Background = Brush(_connected ? "#D9F5EA" : Running ? "#FFF1D8" : "#E3EAF3");
-        BadgeText.Foreground = Brush(_connected ? "#086350" : Running ? "#8E500C" : "#49637E");
+            _checkingFirewall ? "防火墙检查" : _connected ? "已连接" : Running ? "等待连接" : "未连接";
+        Lamp.Fill = Brush(_connected ? "#12916E" : busy ? "#CE780D" : "#8296AC");
+        Badge.Background = Brush(_connected ? "#D9F5EA" : busy ? "#FFF1D8" : "#E3EAF3");
+        BadgeText.Foreground = Brush(_connected ? "#086350" : busy ? "#8E500C" : "#49637E");
         if (_connected) return;
         SideState.Text = "键鼠在本机";
         ClipStatus.Text = Running ? "等待对端连接" : "尚未连接";
-        _indicators?.Update(Running && _lifetime.Paused ? "已暂停" : Running ? "等待连接" : "共享已停止", Running, false);
+        _indicators?.Update(Running && _lifetime.Paused ? "已暂停" : _checkingFirewall ? "防火墙检查" :
+            Running ? "等待连接" : "共享已停止", Running, false);
         if (!Running)
         {
             bool noLan = !source && ListenAddress.SelectedIndex < 0;
@@ -356,7 +361,6 @@ public partial class MainWindow : Window
             settings.Save();
             var me = new Hello(Environment.MachineName, Role, settings.Clipboard, source ? rules : null);
             _stop = new CancellationTokenSource();
-            if (!source) _showLocal = true;
             RefreshView();
             Say("正在启动…");
             _running = RunAsync(me, ip, code, _stop);
@@ -374,11 +378,21 @@ public partial class MainWindow : Window
         DesktopClient? client = null;
         try
         {
-            await _lifetime.RunAsync(cycle =>
+            bool checkReceiver = me.Device == Device.Receiver;
+            await _lifetime.RunAsync(async cycle =>
             {
+                if (checkReceiver)
+                {
+                    await PrepareReceiverAsync(address, cycle);
+                    cycle.ThrowIfCancellationRequested();
+                    checkReceiver = false;
+                    _showLocal = true;
+                    RefreshView();
+                    Say("正在开启接收…");
+                }
                 client = new DesktopClient(this, me, stop, cycle);
                 var link = new Link(me, address, code, client);
-                return Task.Run(() => link.RunAsync(cycle), cycle);
+                await Task.Run(() => link.RunAsync(cycle), cycle);
             }, stop.Token);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }

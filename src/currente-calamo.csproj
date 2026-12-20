@@ -16,10 +16,11 @@
     <Copyright>Copyright (c) 2026 EricSolshkov</Copyright>
     <RepositoryUrl>https://github.com/EricSolshkov/currente-calamo</RepositoryUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="UI/App.ico"/>
+    <EmbeddedResource Include="Windows/AllowReceiver.ps1" LogicalName="AllowReceiver.ps1" />
     <None Include="../LICENSE" Pack="true" PackagePath="" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="../docs/usage.md" Link="README.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="Checks" />

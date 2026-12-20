@@ -19,6 +19,11 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--check-firewall", var local])
+        {
+            InspectFirewall(IPAddress.Parse(local));
+            return;
+        }
         if (args.Contains("--preview"))
         {
             Preview();
@@ -31,6 +36,7 @@ internal static partial class Program
         TestButtonSafety();
         TestClipboardAndSettings();
         TestSettingsUpgrade();
+        TestFirewall();
         TestNetwork().GetAwaiter().GetResult();
         Console.WriteLine($"PASS - {checks} checks");
     }
@@ -68,6 +74,7 @@ internal static partial class Program
         window.ConnectionTab.IsChecked = true;
         window.ReceiverRole.IsChecked = true;
         Capture("receiver", 814, 580);
+        TestFirewallPrompt(window, name => Capture(name, 814, 580));
         window.Setup.Visibility = Visibility.Collapsed;
         window.LivePanel.Visibility = Visibility.Visible;
         window.SourceName.Text = "DESKTOP-A";

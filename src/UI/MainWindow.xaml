@@ -113,6 +113,31 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    <Border x:Name="FirewallPanel" Visibility="Collapsed" Style="{StaticResource Panel}" Padding="22,20">
+                        <StackPanel>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Background="#FFF1D8" CornerRadius="8" Width="36" Height="36" Margin="0,0,12,0">
+                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" Foreground="#935A07" HorizontalAlignment="Center"/>
+                                </Border>
+                                <TextBlock x:Name="FirewallTitle" Style="{StaticResource Title}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                            <TextBlock x:Name="FirewallNote" Style="{StaticResource Help}" Margin="0,11,0,14"/>
+                            <Border Background="#F4F7FB" CornerRadius="8" Padding="14,11">
+                                <StackPanel>
+                                    <TextBlock x:Name="FirewallEndpoint" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="FirewallScope" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                    <TextBlock x:Name="FirewallImage" Style="{StaticResource Help}" Margin="0,6,0,0" FontSize="12"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="FirewallError" Style="{StaticResource Help}" Foreground="#B13A43"
+                                       Visibility="Collapsed" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                <Button x:Name="FirewallAction" Content="一键放行" Height="40" Click="ConfirmFirewall"/>
+                                <Button x:Name="FirewallSkip" Content="跳过，继续接收" Height="40" Style="{StaticResource Minor}"
+                                        Margin="12,0,0,0" Click="SkipFirewall"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <Border x:Name="LivePanel" Style="{StaticResource Panel}" Visibility="Collapsed" Padding="24,28">
                         <StackPanel>
                             <TextBlock Text="当前输入目标" Style="{StaticResource Help}"/>
