@@ -1,0 +1,239 @@
+<Window x:Class="CurrenteCalamo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CurrenteCalamo"
+        Icon="/currente-calamo;component/UI/App.ico" Width="902" Height="660" MinWidth="830" MinHeight="540"
+        Background="#F4F7FB" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14"
+        Foreground="{StaticResource Ink}" TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True" WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="202"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Grid Background="#132740">
+            <StackPanel Margin="16,29,16,0">
+                <StackPanel Orientation="Horizontal" Margin="10,0,0,34">
+                    <Grid Width="40" Height="40" Margin="0,0,12,0">
+                        <Rectangle RadiusX="10" RadiusY="10" Fill="#305375"/>
+                        <Path Stroke="#73E0C9" StrokeThickness="2.4" StrokeLineJoin="Round"
+                              Data="M 9,23 L 9,11 L 24,11 L 24,23 Z M 14,28 H 20 M 17,23 V 27"/>
+                        <Path Fill="White" Data="M19,16 L33,23 L27,24 L30,30 L27,32 L23,26 L19,30 Z"/>
+                    </Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static local:App.DisplayName}" FontSize="21" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="{x:Static local:App.ProductId}" FontFamily="Segoe UI" Foreground="#A5BAD5" FontSize="11.5"/>
+                    </StackPanel>
+                </StackPanel>
+                <RadioButton x:Name="ConnectionTab" Content="连接设备" Tag="&#xE772;" GroupName="Pages" Style="{StaticResource Nav}" Checked="Navigate"/>
+                <RadioButton x:Name="RulesTab" Content="切换规则" Tag="&#xE9E9;" GroupName="Pages" Style="{StaticResource Nav}" Checked="Navigate"/>
+                <RadioButton x:Name="ClipboardTab" Content="共享剪贴板" Tag="&#xE77F;" GroupName="Pages" Style="{StaticResource Nav}" Checked="Navigate"/>
+            </StackPanel>
+            <StackPanel Margin="24,0,16,25" VerticalAlignment="Bottom">
+                <TextBlock Text="本机" FontSize="12" Foreground="#9CB5D0"/>
+                <TextBlock x:Name="LocalName" Foreground="#F6FAFF" FontSize="14" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="SideState" Text="键鼠在本机" FontSize="13" Foreground="#74DFC5" Margin="0,4,0,18"/>
+                <Border Background="#314864" Height="1" Margin="0,0,6,17"/>
+                <TextBlock Text="紧急停止共享" Foreground="#A9BED8" FontSize="12"/>
+                <TextBlock Text="Ctrl + Alt + Home" Foreground="White" FontSize="15" FontFamily="Segoe UI Semibold" Margin="0,5,0,0"/>
+            </StackPanel>
+        </Grid>
+        <ScrollViewer Grid.Column="1" x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="820" Margin="32,29,32,24">
+                <DockPanel>
+                    <Border x:Name="Badge" Background="#E3EAF3" CornerRadius="14" Padding="12,5" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="Lamp" Width="7" Height="7" Fill="#8296AC" Margin="0,0,7,0"/>
+                            <TextBlock x:Name="BadgeText" Text="未连接" Foreground="#49637E" FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="Heading" FontSize="26" FontWeight="Bold"/>
+                </DockPanel>
+                <TextBlock x:Name="Subtitle" Style="{StaticResource Help}" Margin="0,7,0,21"/>
+                <StackPanel x:Name="ConnectionPage">
+                    <StackPanel x:Name="Setup">
+                        <Grid x:Name="Roles" Margin="0,0,0,17">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <RadioButton x:Name="SourceRole" Tag="&#xE765;" Style="{StaticResource Role}" GroupName="Role" Checked="RoleChanged">
+                                <StackPanel>
+                                    <TextBlock Text="键盘端" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Style="{StaticResource Help}" Text="键盘固定连接这台电脑" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="ReceiverRole" Grid.Column="2" Tag="&#xE7F4;" Style="{StaticResource Role}" GroupName="Role" Checked="RoleChanged">
+                                <StackPanel>
+                                    <TextBlock Text="接收端" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Style="{StaticResource Help}" Text="用这台电脑接收键鼠输入" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </Grid>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <StackPanel x:Name="SourceFields">
+                                    <TextBlock Text="接收端 IPv4 地址" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <TextBox x:Name="RemoteAddress" MaxLength="15" AutomationProperties.Name="接收端 IPv4 地址" InputMethod.IsInputMethodEnabled="False"/>
+                                        <TextBlock Text="例如 192.168.1.27" Foreground="#8296AC" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Text,ElementName=RemoteAddress}" Value="">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                    <TextBlock Text="配对码" FontWeight="SemiBold" Margin="0,17,0,8"/>
+                                    <DockPanel>
+                                        <Button x:Name="ShowCode" DockPanel.Dock="Right" Content="显示" Style="{StaticResource Minor}" Margin="10,0,0,0" Click="ToggleCode"/>
+                                        <Grid>
+                                            <PasswordBox x:Name="RemoteCode" MaxLength="40" AutomationProperties.Name="配对码"/>
+                                            <TextBox x:Name="ReadableCode" MaxLength="40" Visibility="Collapsed" AutomationProperties.Name="可见配对码" InputMethod.IsInputMethodEnabled="False"/>
+                                        </Grid>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Help}" Text="输入接收端显示的 24 位配对码，可省略短横线。配对码会加密保存在本机。" Margin="0,10,0,0"/>
+                                </StackPanel>
+                                <StackPanel x:Name="ReceiverFields" Visibility="Collapsed">
+                                    <TextBlock Text="本机 IPv4 地址" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                    <DockPanel>
+                                        <Button x:Name="Refresh" Content="刷新" Style="{StaticResource Minor}" DockPanel.Dock="Right" Margin="10,0,0,0" Click="RefreshAddresses"/>
+                                        <ComboBox x:Name="ListenAddress" Height="40" FontFamily="Consolas" FontSize="16" AutomationProperties.Name="本机 IPv4 地址"/>
+                                    </DockPanel>
+                                    <TextBlock Text="本机配对码" FontWeight="SemiBold" Margin="0,17,0,8"/>
+                                    <DockPanel>
+                                        <Button x:Name="ResetCode" DockPanel.Dock="Right" Content="重新生成" Style="{StaticResource Minor}" Click="Regenerate" Margin="10,0,0,0"/>
+                                        <Button x:Name="RevealCode" DockPanel.Dock="Right" Content="显示" Style="{StaticResource Minor}" Click="ToggleLocalCode" Margin="10,0,0,0"/>
+                                        <TextBox x:Name="LocalCode" IsReadOnly="True" AutomationProperties.Name="本机配对码"/>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Help}" Text="开启接收后，在键盘端填写上面两项。只与自己的电脑配对，重新生成会使旧码失效。" Margin="0,10,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <Border x:Name="LivePanel" Style="{StaticResource Panel}" Visibility="Collapsed" Padding="24,28">
+                        <StackPanel>
+                            <TextBlock Text="当前输入目标" Style="{StaticResource Help}"/>
+                            <TextBlock x:Name="Target" FontSize="24" FontWeight="Bold" Margin="0,6,0,20"/>
+                            <Grid Margin="0,4,0,21">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="56"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Border x:Name="LeftBox" Background="{StaticResource Soft}" CornerRadius="9" Padding="10,19">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Glyph}" FontSize="29" Text="&#xE765;" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SourceName" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="0,9,0,0" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="SourceHint" Style="{StaticResource Help}" TextAlignment="Center" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Grid.Column="1" Style="{StaticResource Glyph}" HorizontalAlignment="Center" Foreground="{StaticResource Blue}" Text="&#xE8AB;"/>
+                                <Border Grid.Column="2" x:Name="RightBox" Background="#F2F5F9" CornerRadius="9" Padding="10,19">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Glyph}" FontSize="29" Text="&#xE7F4;" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="ReceiverName" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="0,9,0,0" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="ReceiverHint" Style="{StaticResource Help}" TextAlignment="Center" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <TextBlock x:Name="LiveHelp" Style="{StaticResource Help}"/>
+                            <TextBlock x:Name="LiveClip" Style="{StaticResource Help}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <DockPanel Margin="0,5,0,0">
+                        <Button x:Name="Start" MinWidth="138" Height="43" DockPanel.Dock="Right" Margin="14,0,0,0" Click="StartOrStop" IsDefault="True"/>
+                        <TextBlock x:Name="Info" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,22,0,0" Padding="0,15,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="15" Foreground="{StaticResource Subtle}" Margin="0,0,8,0"/>
+                            <TextBlock Style="{StaticResource Help}" Text="仅限局域网  ·  TLS 加密连接  ·  最小化后在通知区运行"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="RulesPage" Visibility="Collapsed">
+                    <StackPanel x:Name="RuleFields">
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Title}" Text="键盘跟随鼠标"/>
+                                <TextBlock Style="{StaticResource Help}" Text="用硬件按钮换机后，在目标电脑上触发以下任一事件。" Margin="0,4,0,13"/>
+                                <UniformGrid Rows="1">
+                                    <CheckBox x:Name="MoveRule" Content="移动鼠标"/>
+                                    <CheckBox x:Name="ClickRule" Content="按下鼠标键"/>
+                                    <CheckBox x:Name="WheelRule" Content="滚动滚轮"/>
+                                </UniformGrid>
+                                <DockPanel Margin="0,17,0,0" IsEnabled="{Binding IsChecked,ElementName=MoveRule}">
+                                    <TextBlock Style="{StaticResource Help}" Text="250 毫秒内移动" Width="122"/>
+                                    <TextBlock Text="{Binding ElementName=Distance,Path=Value,StringFormat={}{0:F0} 像素}" DockPanel.Dock="Right" Width="76" TextAlignment="Right" Foreground="{StaticResource Blue}"/>
+                                    <Slider x:Name="Distance" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="移动距离"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <ComboBox x:Name="ExitEdge" DockPanel.Dock="Right" Width="151" AutomationProperties.Name="接收端的相对位置">
+                                        <ComboBoxItem>关闭跨屏</ComboBoxItem><ComboBoxItem>接收端在左边</ComboBoxItem>
+                                        <ComboBoxItem>接收端在右边</ComboBoxItem><ComboBoxItem>接收端在上方</ComboBoxItem>
+                                        <ComboBoxItem>接收端在下方</ComboBoxItem>
+                                    </ComboBox>
+                                    <TextBlock Style="{StaticResource Title}" Text="屏幕边缘切换键鼠" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Help}" Text="鼠标连在键盘端时，移到两屏相邻的外边缘并停留，即可来回切换。" Margin="0,5,0,12"/>
+                                <DockPanel x:Name="DwellPanel">
+                                    <TextBlock Style="{StaticResource Help}" Text="停留时间" Width="122"/>
+                                    <TextBlock Text="{Binding ElementName=Dwell,Path=Value,StringFormat={}{0:F0} 毫秒}" DockPanel.Dock="Right" Width="76" TextAlignment="Right" Foreground="{StaticResource Blue}"/>
+                                    <Slider x:Name="Dwell" Minimum="100" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="边缘停留时间"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Panel}">
+                            <DockPanel>
+                                <ComboBox x:Name="ShortcutMode" DockPanel.Dock="Right" Width="150" Margin="10,0,0,0" AutomationProperties.Name="快捷键动作">
+                                    <ComboBoxItem>切换整套键鼠</ComboBoxItem>
+                                    <ComboBoxItem>仅切换键盘</ComboBoxItem>
+                                </ComboBox>
+                                <ComboBox x:Name="ShortcutKey" DockPanel.Dock="Right" Width="92" AutomationProperties.Name="功能键"/>
+                                <TextBlock Text="Ctrl + Alt +" Margin="0,0,10,0" DockPanel.Dock="Right" VerticalAlignment="Center" FontFamily="Segoe UI Semibold"/>
+                                <TextBlock Style="{StaticResource Title}" Text="快捷键" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                    <CheckBox x:Name="Overlay" Margin="2,4,0,0" Content="切换时在本机短暂显示输入目标"/>
+                </StackPanel>
+
+                <StackPanel x:Name="ClipboardPage" Visibility="Collapsed">
+                    <Border Style="{StaticResource Panel}" Padding="24,23">
+                        <StackPanel>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" x:Name="SyncClipboard" VerticalAlignment="Center" AutomationProperties.Name="双向共享纯文本"/>
+                                <TextBlock Style="{StaticResource Title}" Text="双向共享纯文本"/>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Help}" Text="连接后在任意一端复制文字，就可以在另一端按 Ctrl + V 粘贴。" Margin="0,9,0,0"/>
+                            <DockPanel Margin="0,17,0,0">
+                                <ComboBox x:Name="ClipMode" Width="222" DockPanel.Dock="Right" AutomationProperties.Name="本机发送时机">
+                                    <ComboBoxItem>复制后立即发送</ComboBoxItem>
+                                    <ComboBoxItem>键盘切到对端时发送</ComboBoxItem>
+                                </ComboBox>
+                                <TextBlock Text="本机发送时机" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <Border Background="#F3F7FC" CornerRadius="8" Padding="16,13" Margin="0,19,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE77F;" Style="{StaticResource Glyph}" Margin="0,0,12,0" Foreground="{StaticResource Blue}"/>
+                                    <TextBlock x:Name="ClipStatus" VerticalAlignment="Center" FontSize="13" Text="尚未连接"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}" Padding="24,22">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Title}" Text="同步范围"/>
+                            <TextBlock Style="{StaticResource Help}" Margin="0,10,0,0" Text="只发送连接后新复制的文字，每次最多 256 KiB。图片、文件、富文本样式和连接前的剪贴板内容不会同步。"/>
+                            <TextBlock Style="{StaticResource Help}" Margin="0,11,0,0" Text="选择切换时发送后，只有键盘在本机期间新复制的最后一段文字会随键盘一起转移。两台电脑可分别设置。"/>
+                            <TextBlock Style="{StaticResource Help}" Margin="0,11,0,0" Text="收到的文字会替换本机剪贴板。普通文本可能包含密码或验证码，请只在信任的设备之间开启。"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

@@ -1,0 +1,16 @@
+# Build, test and publish output
+bin/
+obj/
+/artifacts/
+TestResults/
+*_wpftmp.csproj
+
+# Local IDE and user settings
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+settings.json
+settings.json.tmp

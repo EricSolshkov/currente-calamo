@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>UI/App.ico</ApplicationIcon>
+    <RootNamespace>CurrenteCalamo</RootNamespace>
+    <AssemblyName>currente-calamo</AssemblyName>
+    <Product>游毫越案 / currente-calamo</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Authors>EricSolshkov</Authors>
+    <Copyright>Copyright (c) 2026 EricSolshkov</Copyright>
+    <RepositoryUrl>https://github.com/EricSolshkov/currente-calamo</RepositoryUrl>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <Version>1.0.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="UI/App.ico"/>
+    <None Include="../LICENSE" Pack="true" PackagePath="" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="../docs/usage.md" Link="README.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <InternalsVisibleTo Include="Checks" />
+  </ItemGroup>
+</Project>
