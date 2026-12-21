@@ -10,15 +10,21 @@ internal static partial class Program
     {
         public TaskCompletionSource<Func<Packet, bool>> Ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<Packet> Got = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Action<ClipboardTransfer>? ConfigureClipboard;
+        public Action<Packet>? PacketReceived;
+        public ClipboardTransfer? Clipboard;
         public bool Closed;
         public void Status(string detail) { }
-        public Task OpenAsync(Hello peer, Func<Packet, bool> send, Action abort)
+        public Task OpenAsync(Hello peer, Func<Packet, bool> send, Action abort, ClipboardTransfer? clipboard)
         {
+            Clipboard = clipboard;
+            if (clipboard != null) ConfigureClipboard?.Invoke(clipboard);
             Ready.SetResult(send);
             return Task.CompletedTask;
         }
         public Task ReceiveAsync(Packet packet)
         {
+            PacketReceived?.Invoke(packet);
             Got.TrySetResult(packet);
             return Task.CompletedTask;
         }
@@ -94,6 +100,7 @@ internal static partial class Program
         Check(endpoint.Closed && Environment.TickCount64 - start >= 2600,
             "missed heartbeat closes half-open connection and releases input");
         await TestLockReconnect();
+        await TestClipboardLink();
     }
 
     private static async Task TestLockReconnect()

@@ -16,6 +16,9 @@ internal sealed record Settings
     public string SavedLocalCode { get; init; } = "";
     public Rules Rules { get; init; } = new();
     public bool Clipboard { get; init; }
+    public bool ClipboardImages { get; init; }
+    public const int DefaultImageMiB = 32, MaxImageMiB = 128;
+    public int ImageLimitMiB { get; init; } = DefaultImageMiB;
     public bool ClipboardOnSwitch { get; init; }
     public bool ShowStatus { get; init; } = true;
 
@@ -33,7 +36,8 @@ internal sealed record Settings
             var path = Path.Combine(folder, FileName);
             if (!File.Exists(path)) return new();
             var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path));
-            return s is { Rules.IsValid: true } && Enum.IsDefined(s.Role) ? s : new();
+            if (s is not { Rules.IsValid: true } || !Enum.IsDefined(s.Role)) return new();
+            return s.ImageLimitMiB is >= 1 and <= MaxImageMiB ? s : s with { ImageLimitMiB = DefaultImageMiB };
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {

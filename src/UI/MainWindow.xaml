@@ -227,14 +227,26 @@
                 </StackPanel>
 
                 <StackPanel x:Name="ClipboardPage" Visibility="Collapsed">
-                    <Border Style="{StaticResource Panel}" Padding="24,23">
+                    <Border Style="{StaticResource Panel}" Padding="24,19">
                         <StackPanel>
                             <DockPanel>
                                 <CheckBox DockPanel.Dock="Right" x:Name="SyncClipboard" VerticalAlignment="Center" AutomationProperties.Name="双向共享纯文本"/>
                                 <TextBlock Style="{StaticResource Title}" Text="双向共享纯文本"/>
                             </DockPanel>
-                            <TextBlock Style="{StaticResource Help}" Text="连接后在任意一端复制文字，就可以在另一端按 Ctrl + V 粘贴。" Margin="0,9,0,0"/>
-                            <DockPanel Margin="0,17,0,0">
+                            <TextBlock Style="{StaticResource Help}" Text="每次最多 256 KiB，跳过配对码和带有隐私标记的内容。" Margin="0,5,0,0"/>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="0,15"/>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" x:Name="SyncImages" VerticalAlignment="Center" AutomationProperties.Name="双向共享图片"/>
+                                <TextBlock Style="{StaticResource Title}" Text="双向共享图片"/>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Help}" Text="支持截图和复制的图片。按 PNG 大小计算，两端取较小的上限。" Margin="0,5,0,0"/>
+                            <DockPanel Margin="0,12,0,0">
+                                <TextBlock Width="122" VerticalAlignment="Center" Text="单张图片上限"/>
+                                <TextBlock DockPanel.Dock="Right" Width="76" TextAlignment="Right" Foreground="{StaticResource Blue}"
+                                           Text="{Binding ElementName=ImageLimit,Path=Value,StringFormat={}{0:F0} MiB}"/>
+                                <Slider x:Name="ImageLimit" Minimum="1" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="单张图片上限（MiB）"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,20,0,0">
                                 <ComboBox x:Name="ClipMode" Width="222" DockPanel.Dock="Right" AutomationProperties.Name="本机发送时机">
                                     <ComboBoxItem>复制后立即发送</ComboBoxItem>
                                     <ComboBoxItem>键盘切到对端时发送</ComboBoxItem>
@@ -249,12 +261,11 @@
                             </Border>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Panel}" Padding="24,22">
+                    <Border Style="{StaticResource Panel}" Padding="24,18" Margin="0">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Title}" Text="同步范围"/>
-                            <TextBlock Style="{StaticResource Help}" Margin="0,10,0,0" Text="只发送连接后新复制的文字，每次最多 256 KiB。图片、文件、富文本样式和连接前的剪贴板内容不会同步。"/>
-                            <TextBlock Style="{StaticResource Help}" Margin="0,11,0,0" Text="选择切换时发送后，只有键盘在本机期间新复制的最后一段文字会随键盘一起转移。两台电脑可分别设置。"/>
-                            <TextBlock Style="{StaticResource Help}" Margin="0,11,0,0" Text="收到的文字会替换本机剪贴板。普通文本可能包含密码或验证码，请只在信任的设备之间开启。"/>
+                            <TextBlock Style="{StaticResource Help}" Margin="0,8,0,0" Text="只同步连接后新复制的内容，文件和富文本样式不会传输。选择切换时发送后，只同步键盘在本机期间最后一次复制的内容。"/>
+                            <TextBlock Style="{StaticResource Help}" Margin="0,8,0,0" Text="收到的内容会替换本机剪贴板。文字和截图可能包含敏感信息，请只在信任的设备之间开启。"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

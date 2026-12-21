@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Channels;
 
 namespace CurrenteCalamo;
@@ -9,7 +10,7 @@ namespace CurrenteCalamo;
 internal interface ILinkClient
 {
     void Status(string detail);
-    Task OpenAsync(Hello peer, Func<Packet, bool> send, Action abort);
+    Task OpenAsync(Hello peer, Func<Packet, bool> send, Action abort, ClipboardTransfer? clipboard);
     Task ReceiveAsync(Packet packet);
     Task CloseAsync();
 }
@@ -56,14 +57,12 @@ internal sealed class Link(Hello me, IPAddress address, string code, ILinkClient
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 timeout.CancelAfter(TimeSpan.FromSeconds(6));
                 if (!listening) await socket.ConnectAsync(address, Lan.Port, timeout.Token);
-                var peer = ((IPEndPoint)socket.Client.RemoteEndPoint!).Address;
-                if (!Lan.Private(peer) || (listening && peer.Equals(address))) continue;
+                var peer = (IPEndPoint)socket.Client.RemoteEndPoint!;
+                if (!Lan.Private(peer.Address) || (listening && peer.Address.Equals(address))) continue;
                 socket.NoDelay = true;
                 using var tls = new SslStream(socket.GetStream());
                 await Pairing.AuthenticateAsync(tls, cert, code, timeout.Token);
-                var other = await Hello.ExchangeAsync(tls, me, timeout.Token);
-                timeout.CancelAfter(Timeout.Infinite);
-                await PumpAsync(tls, other, client, stop);
+                await ConnectedAsync(tls, me, peer, listener, cert, client, timeout, stop);
                 detail = "连接中断，已恢复本机控制，等待重连";
             }
             catch (Exception) when (stop.IsCancellationRequested) { break; }
@@ -81,8 +80,65 @@ internal sealed class Link(Hello me, IPAddress address, string code, ILinkClient
         }
     }
 
+    internal static async Task ConnectedAsync(Stream stream, Hello me, IPEndPoint peer,
+        TcpListener? listener, X509Certificate2? cert, ILinkClient client,
+        CancellationTokenSource timeout, CancellationToken stop)
+    {
+        // A fresh one-session pairing code is shared only inside the authenticated control stream.
+        if (listener != null && me.ClipboardFormats is { Count: > 0 })
+            me = me with { ClipboardTicket = Pairing.Generate() };
+        var other = await Hello.ExchangeAsync(stream, me, timeout.Token);
+        timeout.CancelAfter(Timeout.Infinite);
+        var formats = me.CommonFormats(other);
+        string? ticket = (listener == null ? other : me).ClipboardTicket;
+        var clipboard = formats.Count == 0 ? null :
+            new ClipboardConnection(new(formats), peer, listener, cert, ticket);
+        await PumpAsync(stream, other, client, stop, clipboard);
+    }
+
+    internal sealed record ClipboardConnection(ClipboardTransfer Transfer, IPEndPoint Peer,
+        TcpListener? Listener, X509Certificate2? Certificate, string? Ticket)
+    {
+        private async Task<TcpClient> ConnectAsync(CancellationToken ct)
+        {
+            if (Listener == null)
+            {
+                var client = new TcpClient(Peer.AddressFamily);
+                try { await client.ConnectAsync(Peer, ct); return client; }
+                catch { client.Dispose(); throw; }
+            }
+            while (true)
+            {
+                var connection = await Listener.AcceptTcpClientAsync(ct);
+                if (((IPEndPoint)connection.Client.RemoteEndPoint!).Address.Equals(Peer.Address))
+                    return connection;
+                connection.Dispose();
+            }
+        }
+
+        public async Task RunAsync(Func<bool> inputPending, CancellationToken ct)
+        {
+            try
+            {
+                if (Ticket == null || !Pairing.Valid(Ticket)) throw new InvalidDataException();
+                using var setup = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                setup.CancelAfter(TimeSpan.FromSeconds(6));
+                using var data = await ConnectAsync(setup.Token);
+                data.NoDelay = true;
+                using var tls = new SslStream(data.GetStream());
+                await Pairing.AuthenticateAsync(tls, Certificate, Ticket, setup.Token);
+                setup.CancelAfter(Timeout.Infinite);
+                await Transfer.RunAsync(tls, inputPending, ct);
+            }
+            catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException
+                or AuthenticationException or InvalidDataException or TimeoutException or ObjectDisposedException) { }
+            finally { Transfer.Close(!ct.IsCancellationRequested); }
+        }
+    }
+
     // A full queue is treated as a broken connection. Never silently lose a key-up.
-    internal static async Task PumpAsync(Stream stream, Hello other, ILinkClient client, CancellationToken stop)
+    internal static async Task PumpAsync(Stream stream, Hello other, ILinkClient client, CancellationToken stop,
+        ClipboardConnection? clipboard = null)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var ct = session.Token;
@@ -133,9 +189,12 @@ internal sealed class Link(Hello me, IPAddress address, string code, ILinkClient
             }
         }
 
+        Task? data = null;
         try
         {
-            await client.OpenAsync(other, Send, Abort);
+            await client.OpenAsync(other, Send, Abort, clipboard?.Transfer);
+            // This task never participates in the input queue or its disconnect policy.
+            if (clipboard != null) data = Task.Run(() => clipboard.RunAsync(() => queue.Reader.Count != 0, ct));
             Task[] tasks = [Write(), Read(), Heartbeats()];
             await Task.WhenAny(tasks);
             Abort();
@@ -146,6 +205,7 @@ internal sealed class Link(Hello me, IPAddress address, string code, ILinkClient
         {
             Abort();
             await client.CloseAsync();
+            if (data != null) await data;
         }
     }
 }

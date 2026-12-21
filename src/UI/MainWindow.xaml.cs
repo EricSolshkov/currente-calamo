@@ -48,9 +48,14 @@ public partial class MainWindow : Window
         ShortcutKey.SelectionChanged += (_, _) => ShortcutMode.IsEnabled = ShortcutKey.SelectedIndex > 0;
         ShowRules(settings.Rules);
         SyncClipboard.IsChecked = settings.Clipboard;
+        SyncImages.IsChecked = settings.ClipboardImages;
+        ImageLimit.Maximum = Settings.MaxImageMiB;
+        ImageLimit.Value = settings.ImageLimitMiB;
         ClipMode.SelectedIndex = settings.ClipboardOnSwitch ? 1 : 0;
-        SyncClipboard.Checked += (_, _) => ClipMode.IsEnabled = !Running;
-        SyncClipboard.Unchecked += (_, _) => ClipMode.IsEnabled = false;
+        SyncClipboard.Checked += (_, _) => RefreshClipboard();
+        SyncClipboard.Unchecked += (_, _) => RefreshClipboard();
+        SyncImages.Checked += (_, _) => RefreshClipboard();
+        SyncImages.Unchecked += (_, _) => RefreshClipboard();
         Overlay.IsChecked = settings.ShowStatus;
         _initialized = true;
         RefreshView();
@@ -235,6 +240,7 @@ public partial class MainWindow : Window
         SavedLocalCode = Settings.Protect(_localCode),
         SavedPeerCode = Settings.Protect(Pairing.Valid(SourceCode) ? SourceCode : ""),
         Rules = ReadRules(), Clipboard = SyncClipboard.IsChecked == true, ClipboardOnSwitch = ClipMode.SelectedIndex == 1,
+        ClipboardImages = SyncImages.IsChecked == true, ImageLimitMiB = (int)ImageLimit.Value,
         ShowStatus = Overlay.IsChecked == true
     };
 
@@ -259,6 +265,13 @@ public partial class MainWindow : Window
 
     private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
 
+    private void RefreshClipboard()
+    {
+        SyncImages.IsEnabled = SyncClipboard.IsEnabled = !Running;
+        ImageLimit.IsEnabled = !Running && SyncImages.IsChecked == true;
+        ClipMode.IsEnabled = !Running && (SyncClipboard.IsChecked == true || SyncImages.IsChecked == true);
+    }
+
     private void RefreshView()
     {
         RefreshPage();
@@ -268,10 +281,10 @@ public partial class MainWindow : Window
         SourceFields.Visibility = source ? Visibility.Visible : Visibility.Collapsed;
         ReceiverFields.Visibility = source ? Visibility.Collapsed : Visibility.Visible;
         Roles.IsEnabled = Refresh.IsEnabled = ListenAddress.IsEnabled = ResetCode.IsEnabled =
-            SourceFields.IsEnabled = SyncClipboard.IsEnabled = !Running;
+            SourceFields.IsEnabled = !Running;
         RuleFields.IsEnabled = !Running && source;
         RuleFields.Visibility = source || _connected ? Visibility.Visible : Visibility.Collapsed;
-        ClipMode.IsEnabled = !Running && SyncClipboard.IsChecked == true;
+        RefreshClipboard();
         RenderLocalCode();
         Start.Content = _checkingFirewall ? "取消接收" : Running ? "停止共享" : source ? "连接接收端" : "开启接收";
         Start.IsDefault = !_checkingFirewall;
@@ -359,7 +372,10 @@ public partial class MainWindow : Window
         {
             var settings = ReadSettings();
             settings.Save();
-            var me = new Hello(Environment.MachineName, Role, settings.Clipboard, source ? rules : null);
+            var me = new Hello(Environment.MachineName, Role, settings.Clipboard, source ? rules : null)
+            {
+                ClipboardFormats = ClipboardFormats.Offer(settings)
+            };
             _stop = new CancellationTokenSource();
             RefreshView();
             Say("正在启动…");

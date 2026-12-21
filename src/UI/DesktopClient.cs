@@ -8,7 +8,7 @@ public partial class MainWindow
         CancellationToken cycle) : ILinkClient
     {
         private InputThread? _input;
-        private TextClipboard? _clipboard;
+        private ClipboardService? _clipboard;
         public string? Failure { get; private set; }
 
         public void Status(string detail) => view.Dispatcher.InvokeAsync(() =>
@@ -16,7 +16,7 @@ public partial class MainWindow
             if (!cycle.IsCancellationRequested && view._stop == stop && !view._connected) view.Say(detail);
         });
 
-        public async Task OpenAsync(Hello peer, Func<Packet, bool> send, Action abort)
+        public async Task OpenAsync(Hello peer, Func<Packet, bool> send, Action abort, ClipboardTransfer? clipboard)
         {
             Rules rules = me.Rules ?? peer.Rules!;
             void StopSharing()
@@ -64,11 +64,16 @@ public partial class MainWindow
             await view.Dispatcher.InvokeAsync(() =>
             {
                 cycle.ThrowIfCancellationRequested();
-                if (me.Clipboard && peer.Clipboard)
+                if (clipboard != null || (peer.ClipboardFormats == null && me.Clipboard && peer.Clipboard))
                 {
                     var source = (HwndSource)HwndSource.FromVisual(view);
-                    _clipboard = new TextClipboard(source, me.Device, view.ClipMode.SelectedIndex == 1, send,
-                        message => view.ClipStatus.Text = $"{message}  ·  {DateTime.Now:HH:mm:ss}");
+                    _clipboard = new ClipboardService(source, me.Device, view.ClipMode.SelectedIndex == 1,
+                        clipboard, send, message =>
+                        {
+                            view.ClipStatus.Text = $"{message}  ·  {DateTime.Now:HH:mm:ss}";
+                            view.LiveClip.Text = _clipboard?.Disconnected == true ? "剪贴板连接中断" :
+                                $"双向共享{_clipboard?.Description}  ·  {message}";
+                        }, cycle);
                 }
                 view._peerName = peer.Name;
                 view._connected = true;
@@ -80,8 +85,8 @@ public partial class MainWindow
                     view.ShowRules(rules);
                 }
                 view.RefreshView();
-                view.LiveClip.Text = _clipboard != null ? "剪贴板已开启双向同步" :
-                    me.Clipboard ? "对端未开启剪贴板共享" : "本机未开启剪贴板共享";
+                view.LiveClip.Text = _clipboard != null ? $"双向共享{_clipboard.Description}" :
+                    me.ClipboardFormats is { Count: > 0 } ? "双方未开启相同的共享类型" : "本机未开启剪贴板共享";
                 view.ClipStatus.Text = view.LiveClip.Text;
                 view.Say("按 Ctrl + Alt + Home 可立即停止两端共享。");
                 view.SetTarget(Route.Local, true);
@@ -93,11 +98,8 @@ public partial class MainWindow
             cycle.ThrowIfCancellationRequested();
             if (packet.Kind == Op.Text)
             {
-                if (_clipboard == null) throw new InvalidDataException("未启用剪贴板");
-                await view.Dispatcher.InvokeAsync(() =>
-                {
-                    if (!cycle.IsCancellationRequested) _clipboard.Receive(packet.Text!);
-                });
+                if (_clipboard is not { Legacy: true }) throw new InvalidDataException("未启用旧版文本同步");
+                _clipboard.ReceiveLegacy(packet.Text!);
             }
             else await _input!.ReceiveAsync(packet);
         }

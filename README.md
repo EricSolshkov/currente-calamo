@@ -2,7 +2,7 @@
 
 在同一局域网的两台 Windows 电脑间共享一套键鼠。键盘留在电脑 A，用鼠标的硬件按钮切到电脑 B，轻轻移动鼠标，键盘就跟过去了。键鼠都固定接在 A 时，也可以用屏幕边缘或快捷键一起切换。
 
-适用于 Windows 10 / 11 x64。两端直接连接，无需云账号或驱动。日常运行使用普通用户权限。双向纯文本剪贴板默认关闭，需在两端分别开启。
+适用于 Windows 10 / 11 x64。两端直接连接，无需云账号或驱动。日常运行使用普通用户权限。可双向共享纯文本和图片，两项默认关闭，需在两端分别开启。图片默认每张最多 32 MiB，可在「共享剪贴板」中调整。
 
 ![游毫越案的切换规则，可设置鼠标移动距离、跨屏方向和快捷键](docs/rules.png)
 
@@ -43,6 +43,8 @@ dotnet run --project tests/Checks.csproj -c Release -- --preview
 | [docs](docs) | 使用指南和截图 |
 
 添加切换方式时，在 [Rules.cs](src/Core/Rules.cs) 定义触发条件和目标，在 [RoutingSession.cs](src/Core/RoutingSession.cs) 处理事件，再在设置页添加相应选项。键盘端决定目标并递增切换序号，接收端发出请求，过期请求会被忽略。
+
+剪贴板允许同步的格式及各自上限集中声明在 [ClipboardFormats.cs](src/Windows/Clipboard/ClipboardFormats.cs)。新增格式时实现 `ClipboardCodec<T>` 并在 `Allowed` 中注册。两端按 MIME 类型取交集，按较小的字节上限传输。新版之间的剪贴板数据使用同一端口上的独立 TLS 连接，键鼠队列有积压时暂停发送下一块。
 
 ## 许可证
 

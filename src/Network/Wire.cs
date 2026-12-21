@@ -72,6 +72,20 @@ internal readonly record struct Packet(Op Kind, int A = 0, int B = 0, int C = 0,
 
 internal sealed record Hello(string Name, Device Device, bool Clipboard, Rules? Rules)
 {
+    // An absent offer identifies a v1 text-only peer. The old flag still means plain text.
+    public Dictionary<string, int>? ClipboardFormats { get; init; }
+    public string? ClipboardTicket { get; init; }
+
+    public Dictionary<string, int> CommonFormats(Hello peer)
+    {
+        var common = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (ClipboardFormats == null || peer.ClipboardFormats == null) return common;
+        foreach (var (type, limit) in ClipboardFormats)
+            if (peer.ClipboardFormats.TryGetValue(type, out int remote) && remote > 0)
+                common[type] = Math.Min(limit, remote);
+        return common;
+    }
+
     public static async Task<Hello> ExchangeAsync(Stream stream, Hello me, CancellationToken ct)
     {
         await new Packet(Op.Hello, Text: JsonSerializer.Serialize(me)).WriteAsync(stream, ct);

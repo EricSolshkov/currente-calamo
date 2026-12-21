@@ -35,6 +35,7 @@ internal static partial class Program
         TestLifetime().WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
         TestButtonSafety();
         TestClipboardAndSettings();
+        Task.Run(TestClipboardFormats).GetAwaiter().GetResult();
         TestSettingsUpgrade();
         TestFirewall();
         TestNetwork().GetAwaiter().GetResult();
@@ -44,8 +45,10 @@ internal static partial class Program
     private static void Preview()
     {
         var output = Directory.CreateDirectory(Path.Combine("artifacts", "previews"));
-        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        app.InitializeComponent();
+        // The preview dispatcher must not run App.OnStartup or claim the user's live instance.
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            { Source = new Uri("/currente-calamo;component/UI/Theme.xaml", UriKind.Relative) });
         var window = new MainWindow(new Settings(), ["192.168.1.27"], true);
         Check(window.Title.StartsWith("游毫越案") && window.Icon != null
             && typeof(App).Assembly.GetName().Name == "currente-calamo", "window title, icon and assembly identity");
@@ -70,6 +73,11 @@ internal static partial class Program
         window.RulesTab.IsChecked = true;
         Capture("rules");
         window.ClipboardTab.IsChecked = true;
+        Check(window.SyncImages.IsChecked == false && window.ImageLimit.Value == 32
+            && !window.ImageLimit.IsEnabled && window.ClipMode.SelectedIndex == 0, "images opt in at 32 MiB");
+        window.SyncImages.IsChecked = true;
+        Check(window.ImageLimit.IsEnabled && window.ClipMode.IsEnabled, "images can be shared without text");
+        window.SyncClipboard.IsChecked = true;
         Capture("clipboard");
         window.ConnectionTab.IsChecked = true;
         window.ReceiverRole.IsChecked = true;
@@ -250,10 +258,17 @@ internal static partial class Program
             File.WriteAllText(path, json);
             Check(Settings.Load(root.FullName) == original, "first launch reads existing settings");
 
-            var updated = original with { Address = "192.168.1.28" };
+            File.WriteAllText(path, """{"Clipboard":true}""");
+            Check(Settings.Load(root.FullName) is { Clipboard: true, ClipboardImages: false, ImageLimitMiB: 32 },
+                "upgrading text sharing never enables image sharing");
+            File.WriteAllText(path, json);
+            var updated = original with { Address = "192.168.1.28", ClipboardImages = true, ImageLimitMiB = 64 };
             updated.Save(root.FullName);
             Check(Settings.Load(root.FullName) == updated && File.ReadAllText(path) == json,
                 "save and reload under the new name without overwriting old settings");
+            (updated with { ImageLimitMiB = int.MaxValue }).Save(root.FullName);
+            Check(Settings.Load(root.FullName) == updated with { ImageLimitMiB = 32 },
+                "invalid image limit falls back without resetting other settings");
             File.Delete(Path.Combine(root.FullName, "currente-calamo", "settings.json"));
             Check(Settings.Load(root.FullName) == new Settings(), "reset does not restore old pairing data");
         }
@@ -275,8 +290,8 @@ internal static partial class Program
         Check(Pairing.Valid(code) && Pairing.Normalize(Pairing.Display(code).ToLowerInvariant()) == code, "pairing code normalization");
         var encrypted = Settings.Protect(code);
         Check(!encrypted.Contains(code) && Settings.Reveal(encrypted) == code, "DPAPI current-user round trip");
-        Check(TextClipboard.Eligible("跨设备！\nClipboard") && !TextClipboard.Eligible(Pairing.Display(code))
-            && !TextClipboard.Eligible(new string('文', 100000)), "Unicode text, pairing code and size filter");
+        Check(TextCodec.Eligible("跨设备！\nClipboard") && !TextCodec.Eligible(Pairing.Display(code))
+            && !TextCodec.Eligible(new string('文', 100000)), "Unicode text, pairing code and size filter");
         Check(Lan.Private(IPAddress.Parse("192.168.1.2")) && Lan.Private(IPAddress.Parse("172.31.9.10"))
             && !Lan.Private(IPAddress.Parse("172.32.0.1")) && !Lan.Private(IPAddress.Parse("8.8.8.8")),
             "LAN address restriction");
